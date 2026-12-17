@@ -1,0 +1,74 @@
+[
+  {
+    "episode_id": "dev-rc-low-0",
+    "split": "dev",
+    "system": "rc",
+    "noise_level": "low",
+    "sigma": 0.025,
+    "theta_true": 1645.860599,
+    "noise_seed": 202680401200
+  },
+  {
+    "episode_id": "dev-rc-low-1",
+    "split": "dev",
+    "system": "rc",
+    "noise_level": "low",
+    "sigma": 0.025,
+    "theta_true": 6440.665089,
+    "noise_seed": 202680401201
+  },
+  {
+    "episode_id": "dev-rc-high-0",
+    "split": "dev",
+    "system": "rc",
+    "noise_level": "high",
+    "sigma": 0.125,
+    "theta_true": 1466.924258,
+    "noise_seed": 202680401202
+  },
+  {
+    "episode_id": "dev-rc-high-1",
+    "split": "dev",
+    "system": "rc",
+    "noise_level": "high",
+    "sigma": 0.125,
+    "theta_true": 6803.672532,
+    "noise_seed": 202680401203
+  },
+  {
+    "episode_id": "dev-oscillator-low-0",
+    "split": "dev",
+    "system": "oscillator",
+    "noise_level": "low",
+    "sigma": 0.0005,
+    "theta_true": 0.391022,
+    "noise_seed": 202680401204
+  },
+  {
+    "episode_id": "dev-oscillator-low-1",
+    "split": "dev",
+    "system": "oscillator",
+    "noise_level": "low",
+    "sigma": 0.0005,
+    "theta_true": 1.862157,
+    "noise_seed": 202680401205
+  },
+  {
+    "episode_id": "dev-oscillator-high-0",
+    "split": "dev",
+    "system": "oscillator",
+    "noise_level": "high",
+    "sigma": 0.0025000000000000005,
+    "theta_true": 0.433147,
+    "noise_seed": 202680401206
+  },
+  {
+    "episode_id": "dev-oscillator-high-1",
+    "split": "dev",
+    "system": "oscillator",
+    "noise_level": "high",
+    "sigma": 0.0025000000000000005,
+    "theta_true": 1.785542,
+    "noise_seed": 202680401207
+  }
+]

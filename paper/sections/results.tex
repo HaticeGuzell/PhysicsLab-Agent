@@ -1,0 +1,120 @@
+\subsection{Pilot (dev split) and design iteration}\label{sec:pilot}
+A first pilot without the planning stage showed that the agent used the tools correctly (no invalid requests) but placed its measurements poorly.
+In the first RC episode ($\tau\approx0.17$\,s) it measured at $t=0$, 3, 1.5, 2 and 1\,s, that is, at the known initial value and long after the signal had decayed below the noise; after seven measurements the fit was still stuck at the lower prior bound ($\hat R=1$\,k$\Omega$).
+We therefore added the planning stage (Section~\ref{sec:method}).
+With the plan, the agent derived $\tau\in[0.1,1]$\,s from the task card, measured at $t=0.1$ and 1.0\,s and met the target with two measurements in the same episode.
+A second pilot exposed a failure of the harness rather than of the model: in two oscillator episodes the model wrote a correct JSON call, but its opening tag was replaced by an unrelated token, and LaTeX braces in the preceding thought (e.g.\ \verb|\text{s}|) defeated our fallback parser, so the episode looped on ``no tool call found'' until the turn limit.
+We made the fallback decode JSON objects in place and added the forced tool-call prefix described in Section~\ref{sec:method}.
+With the final configuration the agent succeeded in 7 of the 8 dev episodes with 4.9 measurements on average and no invalid requests.
+All of these decisions used only the dev split; the test split was run afterwards with the frozen configuration.
+
+\subsection{Main comparison}
+Table~\ref{tab:main} summarises the 30 held-out episodes.
+The agent reached a relative error of at most 5\,\% in 90\,\% of the episodes with 5.0 measurements on average.
+This is close to the sequential Fisher design (93\,\% with 4.4 measurements) and above uniform (80\,\%, 5.5) and random sampling (81\,\%, 6.2; Fig.~\ref{fig:tradeoff}).
+The paired tests (Table~\ref{tab:tests}) confirm the ranking.
+Per episode, the agent's error is lower than that of uniform sampling (median difference $-0.78$ percentage points, $p=0.009$) and random sampling ($-0.88$\,pp, $p<0.001$), and it uses one measurement fewer than random sampling ($p<0.001$).
+Against Fisher, neither the error ($+0.05$\,pp, $p=0.92$) nor the number of measurements ($p=0.15$) differs significantly.
+The agent's reported 95\,\% CIs covered the true value in 93\,\% of the episodes (Fisher: 87\,\%).
+
+\begin{table}[t]
+\caption{Held-out test episodes (n = 30). Brackets: 95\,\% bootstrap CI over episodes. Success: relative error $\le$ 5\,\%. Cov.: true value inside the reported 95\,\% CI (\%). Target: precision target met when the method stopped (\%).}
+\label{tab:main}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\input{tables/table_main.tex}
+\end{table}
+
+\begin{table}[t]
+\caption{Success rate (\%) / mean measurements used, by system and noise level (5 episodes per cell).}
+\label{tab:conditions}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\input{tables/table_conditions.tex}
+\end{table}
+
+By condition (Table~\ref{tab:conditions}), the agent matched Fisher's 100\,\% success at low and medium noise on both systems, but at medium noise it needed more measurements (RC 6.2 vs.\ 3.4; oscillator 4.6 vs.\ 3.2).
+All three failures were high-noise RC episodes.
+In these episodes the agent scanned in fixed steps of 0.1\,s ($t=0.1,0.2,\ldots$) instead of moving to the time scale of its current estimate, and it ended with errors of 5.7--7.1\,\%.
+On the high-noise oscillator it succeeded in all five episodes (Fisher: four).
+The agent met the formal precision target in only 47\,\% of the episodes (Fisher: 100\,\%).
+In 10 episodes it stopped with 1--5 measurements left and confirmed the stop at the reflection gate; 9 of these 10 estimates were still within 5\,\% of the truth.
+The stated reasons, however, often contradicted the observations in the agent's own memory.
+In five episodes it claimed that the target was met although the reported relative half-width was above 0.05 (e.g.\ 0.077), and in two it stated that the budget was exhausted with one measurement left.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/tradeoff.pdf}
+\caption{Accuracy--cost trade-off on the 30 test episodes. Error bars: 95\,\% bootstrap CIs.}
+\label{fig:tradeoff}
+\end{figure}
+
+\subsection{Where does the agent measure?}
+For the RC circuit the Fisher information is maximal at $t=\tau$, and the Fisher design concentrates its measurements there (Fig.~\ref{fig:placement}).
+The agent never measured at $t=0$, the failure mode of the pilot without a plan, but its times are spread widely.
+The median ratio $t/\tau$ is 1.8, only 40\,\% of the times lie within $[0.5\tau,2\tau]$, and 35\,\% lie beyond $3\tau$, where the signal carries little information.
+The plans compute the correct range $\tau\in[0.1,1]$\,s, but the agent then uses generic grids (0.1 and 1.0\,s, or steps of 0.1\,s) rather than re-targeting its current estimate $\hat\tau=\hat RC$.
+This explains why the agent needs more measurements than Fisher at medium noise while reaching similar accuracy: the extra measurements compensate for less informative placement.
+The error curves in Fig.~\ref{fig:curves} show the same picture: on the RC circuit the Fisher design is about twice as accurate after the same number of measurements, while the agent's error stays at the level of the uniform design.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.8\textwidth]{figures/error_vs_measurements.pdf}
+\caption{Median relative error after $k$ measurements, re-fitted on each prefix. Baselines without the stopping rule use all eight measurements; agent curves include only episodes that reached $k$ measurements, so later points are dominated by the harder episodes. Dashed: 5\,\% tolerance.}
+\label{fig:curves}
+\end{figure*}
+
+\subsection{Ablations and agent cost}
+\textbf{Without uncertainty feedback} the agent sees only the point estimate.
+It no longer knows when it is done: it used 6.7 measurements on average instead of 5.0, and its success rate fell slightly, from 90\,\% to 87\,\%.
+The paired differences to the full agent are significant both for the number of measurements ($+1.0$ median, $p=0.001$) and for the error ($+0.48$\,pp, $p=0.015$).
+The effect is largest where the full agent stops early: on low-noise RC episodes it used 7.2 instead of 2.8 measurements.
+It also needed 45\,\% more LLM calls (17.2 vs.\ 11.9), and two episodes ended at the turn limit.
+Without feedback the agent also walked along the legal time range ($t=0.1,1,2,3,\ldots$\,s): its RC measurements lay at a median of $3.9\tau$, with 66\,\% beyond $3\tau$ (full agent: $1.8\tau$ and 35\,\%).
+The uncertainty feedback therefore steers both when to stop and where to measure.
+
+\textbf{Without the planning stage} the agent began every one of the 30 episodes by measuring at the two ends of the legal range ($t=0$, then $t=3$\,s or 8\,s).
+The first of these measurements carries no information about the parameter, and the second lies in the noise for all but the slowest decays.
+It then bisected inside the range ($t=1, 2, 1.5, 2.5,\ldots$\,s), reproducing at scale the failure we had seen in the first pilot.
+Success fell from 90\,\% to 63\,\% while the agent used 7.3 instead of 5.0 measurements.
+The paired differences to the full agent are significant for the error ($+1.41$\,pp, $p=0.001$) and for the measurements ($+1.0$, $p<0.001$), and without a plan the agent was no better than uniform sampling.
+The RC circuit suffered most: only 9\,\% of its measurement times fell within $[0.5\tau,2\tau]$ (full agent: 40\,\%), and individual errors reached 61\,\%.
+On the oscillator, whose signal stays informative over a longer window, it still succeeded in 93\,\% of the episodes but used almost the whole budget (7.7 measurements).
+The planning stage is therefore the component that most improves where the agent measures.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/rc_time_placement.pdf}
+\caption{RC circuit: measurement times relative to the true time constant, for all test episodes (values above 6 are clipped). The Fisher information peaks at $t/\tau=1$ (dashed). Without a plan the agent starts at $t=0$ and at the end of the range.}
+\label{fig:placement}
+\end{figure}
+
+\begin{table*}[t]
+\caption{Agent behaviour and cost per episode (means). Invalid: rejected tool requests plus unparsable replies. Repairs: tool calls recovered by the format adapter. Refl.: reflection-gate activations. Max prompt: longest prompt over all episodes. Self-stop: episodes ended by the agent's own \tool{submit\_result}.}
+\label{tab:cost}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\input{tables/table_cost.tex}
+\end{table*}
+
+On a T4 the full agent needed on average 11.9 LLM calls (10.9 tool calls), 30.7k prompt tokens and 122\,s per episode (Table~\ref{tab:cost}).
+The planning stage costs about 12\,\% more prompt tokens and 30\,s per episode, and it saves 2.2 measurements.
+Because of the bounded context, the longest prompt stayed at 4.1k tokens.
+The harness rejected only 0.07 requests per episode.
+However, 3.6 calls per episode (30\,\%) needed the format adapter.
+In every one of these 108 cases the model had replaced the opening tool-call tag by the same unrelated token while the JSON call itself was intact.
+All of them were recovered, and no episode ended because of a format error.
+The substitution depends on the context in a way we do not understand: it was rare without uncertainty feedback (0.6 per episode) and absent without the planning stage.
+Without the adapter, about a third of the turns would have been lost, which shows that a robust harness is a precondition for evaluating small open models as agents.
+
+\begin{table}[t]
+\caption{Paired Wilcoxon signed-rank tests on the 30 test episodes (median per-episode difference, agent minus other).}
+\label{tab:tests}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\input{tables/table_tests.tex}
+\end{table}

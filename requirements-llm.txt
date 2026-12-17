@@ -1,0 +1,4 @@
+# LLM agent backend (Hugging Face). On Google Colab torch is preinstalled.
+transformers>=4.56
+accelerate>=1.0
+bitsandbytes>=0.45; sys_platform == "linux"

@@ -1,0 +1,180 @@
+%% ------------------------------------------------------------------ %%
+\section{Introduction}
+
+Tool-using language-model agents interleave reasoning with actions and observations~\cite{yao2023react,schick2023toolformer}.
+In science, this makes it possible to let an agent \emph{run} an experiment instead of only analysing a fixed data set: it can decide which measurement to take next, fit a model, inspect the uncertainty and decide when the evidence is sufficient.
+Recent benchmarks study such interactive behaviour for discovering physical laws~\cite{chen2025physgym,zheng2025newtonbench} or exploring unknown physical models~\cite{nagele2026agentic}.
+Their principal tasks, however, mix several abilities at once (hypothesis generation, symbolic regression, exploration), which makes it hard to isolate one basic ingredient of experimental work: \emph{allocating a small measurement budget and deciding when to stop}.
+
+This ingredient has a mature statistical theory.
+Bayesian and Fisher-information based optimal experimental design~\cite{chaloner1995bayesian,friso2024fisher} choose informative measurements cheaply and with guarantees.
+A general-purpose LLM agent therefore has a strong, transparent competitor, and the useful question is not only whether the agent ``works'' but \emph{how its measurement decisions compare with classical design rules under identical conditions}.
+
+We present \textbf{PhysicsLab-Agent}, a ReAct-style agent~\cite{yao2023react} that estimates one unknown physical parameter in a virtual laboratory under a hard budget of eight noisy measurements.
+The laboratory is exposed through a Model Context Protocol (MCP) server~\cite{mcp2026sdk}; the hidden ground truth never leaves the server.
+Before its first action the agent writes a short experimental plan (time scales, informative times, use of the budget).
+A harness validates every tool request, maintains a structured experiment memory and applies a one-time reflection gate before early stopping.
+We compare the agent with uniform, random and sequential Fisher-information designs that share the same budget, noise draws, fitting routine and stopping rule, and we ablate the planning stage and the uncertainty feedback.
+
+Our contributions are:
+(i) a small, reproducible MCP benchmark with 30 held-out episodes on two physical systems and three noise levels;
+(ii) an open-weight agent (Qwen2.5-7B-Instruct~\cite{qwen2025qwen25}, 4-bit) with an explicit planning stage and a harness for validation, memory and reflection;
+(iii) a controlled comparison with classical design baselines, including statistical tests, cost accounting and two ablations (no planning, no uncertainty feedback).
+
+%% ------------------------------------------------------------------ %%
+\section{Related Work}
+
+\textbf{Tool-using agents.}
+ReAct~\cite{yao2023react} interleaves free-text reasoning with tool calls; Toolformer~\cite{schick2023toolformer} learns when to call APIs; Reflexion~\cite{shinn2023reflexion} adds verbal self-reflection between attempts.
+We use the ReAct pattern, a harness that checks every call, and a single reflection step that is triggered only by a concrete condition (stopping with budget left while the precision target is unmet).
+
+\textbf{LLM agents for physics.}
+PhysGym~\cite{chen2025physgym} benchmarks interactive physics discovery with controlled priors, NewtonBench~\cite{zheng2025newtonbench} tests law discovery and its sensitivity to noise, and sciexplorer~\cite{nagele2026agentic} lets agents probe unknown physical models.
+These works target model discovery; we instead fix the model family and study measurement allocation and stopping for parameter estimation, where a principled baseline exists.
+
+\textbf{Optimal experimental design.}
+Bayesian experimental design~\cite{chaloner1995bayesian} chooses measurements that maximise expected information; sequential designs replace the unknown parameter by the current estimate~\cite{friso2024fisher}.
+Our Fisher baseline follows this locally optimal, sequential principle.
+
+%% ------------------------------------------------------------------ %%
+\section{Problem Setup}
+
+\subsection{Virtual Laboratories}
+\textbf{RC discharge.} $V(t)=V_0\,e^{-t/(RC)}+\varepsilon$ with known $C=100\,\mu$F, $V_0=5$\,V, unknown $R\in[1,10]$\,k$\Omega$ and legal times $t\in[0,3]$\,s.
+The time constant $\tau=RC$ lies between 0.1\,s and 1\,s.
+
+\textbf{Damped oscillator.} $m\ddot x+b\dot x+kx=0$ with $x(0)=x_0$, $\dot x(0)=0$, known $m=1$\,kg, $k=4\pi^2$\,N/m (1\,Hz), $x_0=0.1$\,m, unknown $b\in[0.25,3]$\,kg/s and $t\in[0,8]$\,s.
+All settings are under-damped and the analytic solution is used.
+
+\textbf{Noise and budget.} Measurements carry Gaussian noise $\varepsilon\sim\mathcal N(0,\sigma^2)$ with $\sigma$ equal to 0.5\,\%, 1.5\,\% or 2.5\,\% of the signal scale (low/medium/high; $V_0$ or $x_0$).
+$\sigma$ is known to every method.
+These levels were fixed with the baselines alone, before any agent run: with our first choice (1/3/6\,\%) even the Fisher design could not reach the target within the budget at medium and high noise, so the benchmark would not have separated the methods.
+Each episode allows at most $B=8$ measurements.
+The goal is a 95\,\% confidence-interval (CI) half-width of at most 5\,\% of the estimate with as few measurements as possible.
+
+\subsection{Episodes}
+Episodes are synthetic and generated from recorded seeds (Table~\ref{tab:episodes}).
+The \emph{test} split has 30 episodes: 2 systems $\times$ 3 noise levels $\times$ 5 true values, placed at the 10/30/50/70/90\,\% quantiles of the log-prior range with a small random jitter.
+A disjoint \emph{dev} split of 8 episodes (20/80\,\% quantiles, low and high noise) is used only for the pilot run.
+Both splits are frozen in JSON files before any method is run.
+
+\begin{table}[t]
+\caption{Benchmark summary}
+\label{tab:episodes}
+\centering
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+ & RC discharge & Damped oscillator\\
+\midrule
+Unknown & $R\in[1,10]$\,k$\Omega$ & $b\in[0.25,3]$\,kg/s\\
+Legal times & $[0,3]$\,s & $[0,8]$\,s\\
+Noise $\sigma$ & \multicolumn{2}{c}{0.5\,\%, 1.5\,\%, 2.5\,\% of signal scale}\\
+Budget / target & \multicolumn{2}{c}{8 measurements / 95\,\% CI half-width $\le$ 5\,\%}\\
+Episodes & \multicolumn{2}{c}{30 test (2$\times$3$\times$5), 8 dev (disjoint)}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Shared Estimator and Stopping Rule}
+Every method produces its final estimate with the same routine.
+Given measurements $\{(t_i,y_i)\}$, the estimate minimises $\chi^2(\theta)=\sum_i\big(y_i-f(t_i;\theta)\big)^2/\sigma^2$.
+A global search over 4001 log-spaced grid points followed by bounded scalar refinement (SciPy) avoids the local minima that occur for the oscillator with few points.
+The standard error follows from the Fisher information,
+\begin{equation}
+\mathrm{se}(\hat\theta)=\Big(\sum_i I(t_i;\hat\theta)\Big)^{-1/2},\qquad
+I(t;\theta)=\frac{1}{\sigma^2}\Big(\frac{\partial f(t;\theta)}{\partial\theta}\Big)^{2},
+\end{equation}
+and the 95\,\% CI is $\hat\theta\pm1.96\,\mathrm{se}$.
+The fit is flagged as \emph{ambiguous} if a second local minimum of $\chi^2$ differs by more than 10\,\% in $\theta$ and by less than 4 in $\chi^2$.
+The \textbf{target} is met when $n\ge2$, the fit is not ambiguous and $1.96\,\mathrm{se}/\hat\theta\le0.05$.
+For the RC circuit, $I(t)\propto t^2e^{-2t/\tau}$ is maximal at $t=\tau$, which gives an interpretable optimum for analysing the agent's choices.
+
+%% ------------------------------------------------------------------ %%
+\section{PhysicsLab-Agent}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.82\textwidth]{figures/architecture.pdf}
+\caption{PhysicsLab-Agent. The LLM first writes an experimental plan without tools and then only proposes actions; the harness parses, validates and executes them through an MCP server that holds the hidden parameter. Observations return together with a structured experiment memory.}
+\label{fig:arch}
+\end{figure*}
+
+Fig.~\ref{fig:arch} shows the architecture.
+
+\subsection{MCP Tool Server}
+The laboratory runs as a separate process and speaks MCP over stdio (official Python SDK, v2.3).
+It offers four agent tools:
+\tool{run\_experiment(t)} (one noisy measurement; costs one unit of budget),
+\tool{fit\_parameter()} (shared fit with estimate, standard error, CI, relative CI half-width and whether the target is met),
+\tool{inspect\_fit()} (normalised residuals, reduced $\chi^2$, ambiguity and prior-bound flags, remaining budget) and
+\tool{submit\_result(reason)}.
+Two harness-only tools (load an episode, read the final log) are filtered from the list the LLM discovers via \tool{list\_tools}.
+Requests with a non-numeric or out-of-range time, unknown tools or arguments, and calls beyond the budget are rejected without consuming budget and are logged.
+The true parameter exists only inside the server's session object, and no tool output contains it (checked by a unit test).
+
+\subsection{Planning Stage}\label{sec:method}
+The agent receives a task card: the model equation, known constants, prior range, legal time range, noise level, budget and goal.
+Before any tool is offered, one model call turns the card into a short experimental plan (at most 150 words): the range of characteristic times implied by the prior (e.g.\ $\tau=RC\in[0.1,1]$\,s), which times are informative and which are not (e.g.\ $t=0$, where $V=V_0$ is known, or times where the signal has decayed below the noise), and where to place the first measurements.
+The plan stays in the context for the whole episode.
+This stage was added after the dev pilot (Section~\ref{sec:pilot}).
+
+\subsection{Reasoning Loop and Harness}
+In each turn the LLM writes a short thought and emits one tool call in Qwen's \tool{<tool\_call>} JSON format.
+The harness then (1)~parses the call, with a format adapter that also accepts ReAct-style ``Action: \ldots\ / Arguments: \{\ldots\}'' text and bare or mis-tagged JSON calls and counts such repairs (after two replies in a row without a parsable call, the next reply is forced to begin with the tool-call tag); (2)~validates the call against the schema obtained from MCP; (3)~executes it through the MCP client; and (4)~returns the result together with a structured \emph{experiment memory}: all measurements so far, the latest fit and the remaining budget.
+Malformed outputs are answered with a corrective message.
+If the agent calls \tool{submit\_result} while budget remains and the latest fit does not meet the target, a one-time \emph{reflection gate} reminds it of the remaining budget and CI width and asks it to confirm; a second call ends the episode.
+An episode is also closed automatically after 24 model calls.
+The prompt contains the system prompt, task card and plan plus only the last six turns.
+Because every observation carries the complete experiment memory, nothing is lost, and the prompt length stays bounded instead of growing with every turn; this was necessary to keep long episodes within the 15\,GB of the GPU.
+
+\subsection{Language Model}
+We use Qwen2.5-7B-Instruct~\cite{qwen2025qwen25} with 4-bit NF4 weights~\cite{dettmers2023qlora} and fp16 activations on a single NVIDIA T4 GPU (Google Colab), greedy decoding and at most 320 new tokens per turn.
+No API service is needed, and all runs are deterministic up to GPU arithmetic.
+
+%% ------------------------------------------------------------------ %%
+\section{Baselines and Evaluation Protocol}
+
+\textbf{Baselines.}
+\emph{Uniform} measures at $t_i=t_{\min}+i(t_{\max}-t_{\min})/B$, $i=1..B$.
+\emph{Random} draws times uniformly from the legal range (5 seeds, averaged per episode).
+\emph{Fisher} is sequential and locally optimal: starting from the geometric centre of the prior range, it measures at $\arg\max_t I(t;\hat\theta)$ using the current estimate, never the truth.
+All baselines check the shared target after every measurement and stop as soon as it is met.
+Variants without stopping (always $B$ measurements) provide error-versus-budget curves.
+
+\textbf{Controls.}
+All methods use the same episodes, budget, legal times, estimator and target.
+We use \emph{common random numbers}: the $k$-th measurement of an episode receives the same standard-normal noise draw under every method, so differences come from the chosen times and the stopping decision.
+
+\textbf{Metrics.}
+Relative error $|\hat\theta-\theta|/\theta$;
+success, i.e., relative error $\le$ 5\,\% (predeclared);
+coverage of the reported 95\,\% CI;
+the number of measurements used;
+and, for the agent, LLM calls, tokens, tool calls, invalid requests and wall time.
+We report 95\,\% bootstrap CIs over episodes (2000 resamples) and paired Wilcoxon signed-rank tests between the agent and each baseline on the same episodes.
+
+\textbf{Ablations.}
+In the \emph{no-planning} condition the planning stage is skipped and the agent starts acting directly from the task card; everything else is unchanged.
+In the \emph{no-uncertainty} condition \tool{fit\_parameter} returns only the estimate, \tool{inspect\_fit} is removed, and the memory shows no uncertainty.
+These test whether the plan drives the placement of measurements and whether the diagnostic feedback drives the stopping decision.
+
+\textbf{Protocol.}
+All design decisions on the agent's behaviour (noise levels, prompts, the planning stage) were made on the dev split or with the baselines.
+A first attempt at the test runs stopped after a few episodes with GPU out-of-memory errors; it was discarded, the memory problem was fixed (fp16 activations, bounded context), and every test condition was then run from scratch with the final configuration.
+
+%% ------------------------------------------------------------------ %%
+\section{Results}
+\input{sections/results}
+
+%% ------------------------------------------------------------------ %%
+\section{Discussion and Limitations}
+\input{sections/discussion}
+
+%% ------------------------------------------------------------------ %%
+\section{Conclusion}
+\input{sections/conclusion}
+
+\section*{Reproducibility}
+Code, frozen episodes, full traces and the Colab notebook are available at \url{https://github.com/HaticeGuzell/PhysicsLab-Agent}.
+\tool{python -m pytest} runs 25 tests, including an MCP round trip; \tool{run\_experiments} and \tool{evaluate} regenerate all tables and figures.

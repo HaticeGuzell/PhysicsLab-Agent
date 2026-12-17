@@ -1,0 +1,272 @@
+[
+  {
+    "episode_id": "test-rc-low-0",
+    "split": "test",
+    "system": "rc",
+    "noise_level": "low",
+    "sigma": 0.025,
+    "theta_true": 1373.689015,
+    "noise_seed": 202680401300
+  },
+  {
+    "episode_id": "test-rc-low-1",
+    "split": "test",
+    "system": "rc",
+    "noise_level": "low",
+    "sigma": 0.025,
+    "theta_true": 1919.486107,
+    "noise_seed": 202680401301
+  },
+  {
+    "episode_id": "test-rc-low-2",
+    "split": "test",
+    "system": "rc",
+    "noise_level": "low",
+    "sigma": 0.025,
+    "theta_true": 3078.137443,
+    "noise_seed": 202680401302
+  },
+  {
+    "episode_id": "test-rc-low-3",
+    "split": "test",
+    "system": "rc",
+    "noise_level": "low",
+    "sigma": 0.025,
+    "theta_true": 5116.68108,
+    "noise_seed": 202680401303
+  },
+  {
+    "episode_id": "test-rc-low-4",
+    "split": "test",
+    "system": "rc",
+    "noise_level": "low",
+    "sigma": 0.025,
+    "theta_true": 8135.523814,
+    "noise_seed": 202680401304
+  },
+  {
+    "episode_id": "test-rc-medium-0",
+    "split": "test",
+    "system": "rc",
+    "noise_level": "medium",
+    "sigma": 0.075,
+    "theta_true": 1304.317313,
+    "noise_seed": 202680401305
+  },
+  {
+    "episode_id": "test-rc-medium-1",
+    "split": "test",
+    "system": "rc",
+    "noise_level": "medium",
+    "sigma": 0.075,
+    "theta_true": 1831.641049,
+    "noise_seed": 202680401306
+  },
+  {
+    "episode_id": "test-rc-medium-2",
+    "split": "test",
+    "system": "rc",
+    "noise_level": "medium",
+    "sigma": 0.075,
+    "theta_true": 2926.518973,
+    "noise_seed": 202680401307
+  },
+  {
+    "episode_id": "test-rc-medium-3",
+    "split": "test",
+    "system": "rc",
+    "noise_level": "medium",
+    "sigma": 0.075,
+    "theta_true": 5068.35556,
+    "noise_seed": 202680401308
+  },
+  {
+    "episode_id": "test-rc-medium-4",
+    "split": "test",
+    "system": "rc",
+    "noise_level": "medium",
+    "sigma": 0.075,
+    "theta_true": 8031.569168,
+    "noise_seed": 202680401309
+  },
+  {
+    "episode_id": "test-rc-high-0",
+    "split": "test",
+    "system": "rc",
+    "noise_level": "high",
+    "sigma": 0.125,
+    "theta_true": 1276.656602,
+    "noise_seed": 202680401310
+  },
+  {
+    "episode_id": "test-rc-high-1",
+    "split": "test",
+    "system": "rc",
+    "noise_level": "high",
+    "sigma": 0.125,
+    "theta_true": 1915.104306,
+    "noise_seed": 202680401311
+  },
+  {
+    "episode_id": "test-rc-high-2",
+    "split": "test",
+    "system": "rc",
+    "noise_level": "high",
+    "sigma": 0.125,
+    "theta_true": 3294.590704,
+    "noise_seed": 202680401312
+  },
+  {
+    "episode_id": "test-rc-high-3",
+    "split": "test",
+    "system": "rc",
+    "noise_level": "high",
+    "sigma": 0.125,
+    "theta_true": 5117.18477,
+    "noise_seed": 202680401313
+  },
+  {
+    "episode_id": "test-rc-high-4",
+    "split": "test",
+    "system": "rc",
+    "noise_level": "high",
+    "sigma": 0.125,
+    "theta_true": 7670.895125,
+    "noise_seed": 202680401314
+  },
+  {
+    "episode_id": "test-oscillator-low-0",
+    "split": "test",
+    "system": "oscillator",
+    "noise_level": "low",
+    "sigma": 0.0005,
+    "theta_true": 0.327251,
+    "noise_seed": 202680401315
+  },
+  {
+    "episode_id": "test-oscillator-low-1",
+    "split": "test",
+    "system": "oscillator",
+    "noise_level": "low",
+    "sigma": 0.0005,
+    "theta_true": 0.511354,
+    "noise_seed": 202680401316
+  },
+  {
+    "episode_id": "test-oscillator-low-2",
+    "split": "test",
+    "system": "oscillator",
+    "noise_level": "low",
+    "sigma": 0.0005,
+    "theta_true": 0.861881,
+    "noise_seed": 202680401317
+  },
+  {
+    "episode_id": "test-oscillator-low-3",
+    "split": "test",
+    "system": "oscillator",
+    "noise_level": "low",
+    "sigma": 0.0005,
+    "theta_true": 1.290074,
+    "noise_seed": 202680401318
+  },
+  {
+    "episode_id": "test-oscillator-low-4",
+    "split": "test",
+    "system": "oscillator",
+    "noise_level": "low",
+    "sigma": 0.0005,
+    "theta_true": 2.262076,
+    "noise_seed": 202680401319
+  },
+  {
+    "episode_id": "test-oscillator-medium-0",
+    "split": "test",
+    "system": "oscillator",
+    "noise_level": "medium",
+    "sigma": 0.0015,
+    "theta_true": 0.331846,
+    "noise_seed": 202680401320
+  },
+  {
+    "episode_id": "test-oscillator-medium-1",
+    "split": "test",
+    "system": "oscillator",
+    "noise_level": "medium",
+    "sigma": 0.0015,
+    "theta_true": 0.576437,
+    "noise_seed": 202680401321
+  },
+  {
+    "episode_id": "test-oscillator-medium-2",
+    "split": "test",
+    "system": "oscillator",
+    "noise_level": "medium",
+    "sigma": 0.0015,
+    "theta_true": 0.807679,
+    "noise_seed": 202680401322
+  },
+  {
+    "episode_id": "test-oscillator-medium-3",
+    "split": "test",
+    "system": "oscillator",
+    "noise_level": "medium",
+    "sigma": 0.0015,
+    "theta_true": 1.293731,
+    "noise_seed": 202680401323
+  },
+  {
+    "episode_id": "test-oscillator-medium-4",
+    "split": "test",
+    "system": "oscillator",
+    "noise_level": "medium",
+    "sigma": 0.0015,
+    "theta_true": 2.34658,
+    "noise_seed": 202680401324
+  },
+  {
+    "episode_id": "test-oscillator-high-0",
+    "split": "test",
+    "system": "oscillator",
+    "noise_level": "high",
+    "sigma": 0.0025000000000000005,
+    "theta_true": 0.294712,
+    "noise_seed": 202680401325
+  },
+  {
+    "episode_id": "test-oscillator-high-1",
+    "split": "test",
+    "system": "oscillator",
+    "noise_level": "high",
+    "sigma": 0.0025000000000000005,
+    "theta_true": 0.517756,
+    "noise_seed": 202680401326
+  },
+  {
+    "episode_id": "test-oscillator-high-2",
+    "split": "test",
+    "system": "oscillator",
+    "noise_level": "high",
+    "sigma": 0.0025000000000000005,
+    "theta_true": 0.803879,
+    "noise_seed": 202680401327
+  },
+  {
+    "episode_id": "test-oscillator-high-3",
+    "split": "test",
+    "system": "oscillator",
+    "noise_level": "high",
+    "sigma": 0.0025000000000000005,
+    "theta_true": 1.559299,
+    "noise_seed": 202680401328
+  },
+  {
+    "episode_id": "test-oscillator-high-4",
+    "split": "test",
+    "system": "oscillator",
+    "noise_level": "high",
+    "sigma": 0.0025000000000000005,
+    "theta_true": 2.488318,
+    "noise_seed": 202680401329
+  }
+]
