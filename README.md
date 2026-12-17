@@ -1,7 +1,7 @@
 # PhysicsLab-Agent
 
 **Budget-aware autonomous experimental design for physical parameter estimation.**
-DSAI 582 Agentic AI final project, Boğaziçi University. Author: Hatice Güzel.
+Boğaziçi University. Author: Hatice Güzel.
 
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/HaticeGuzell/PhysicsLab-Agent/blob/main/notebooks/PhysicsLab_Agent_Colab.ipynb)
 
