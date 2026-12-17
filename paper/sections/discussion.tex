@@ -8,7 +8,7 @@ Planning thus helps the model avoid clearly uninformative measurements, but it d
 
 \textbf{Stopping and state tracking.}
 The most frequent error was not a bad measurement but a bad reading of the state.
-The memory and the fit both report \tool{target\_met} and the remaining budget explicitly, yet in seven episodes the agent stopped with a reason that contradicted them.
+The memory and the fit both report \tool{target\_met} and the remaining budget explicitly, yet in eight episodes the agent stopped with a reason that contradicted them.
 The one-time reflection gate made the agent reconsider, but it could simply confirm.
 A stricter harness could check the stated reason against the memory and refuse a stop that rests on a false claim; this trades autonomy for reliability, and we left it out so that the reported behaviour is the model's.
 Most of these early stops were harmless here (9 of 10 estimates within 5\,\%), because the precision target is stricter than the success criterion.
@@ -16,7 +16,7 @@ The ablation shows that the uncertainty feedback is what makes early stopping po
 
 \textbf{The harness matters as much as the model.}
 Two of the three changes made during development fixed the harness, not the prompts.
-Context growth exhausted the GPU memory, and a mis-tagged tool call combined with LaTeX in the thought broke our fallback parser.
+Growing contexts, together with a bfloat16 attention path that the T4 does not support efficiently, exhausted the GPU memory, and a mis-tagged tool call combined with LaTeX in the thought broke our fallback parser.
 In the final runs 30\,\% of the calls needed the format adapter.
 For small open models, robust parsing, bounded context and explicit memory are therefore preconditions for a fair evaluation, not engineering details.
 A dev split, used before touching the test episodes, was essential for finding these failures.
@@ -32,4 +32,4 @@ We evaluated one model with greedy decoding, so the results contain no run-to-ru
 With 30 test episodes the confidence intervals are wide (e.g.\ agent success 77--100\,\%), and only large differences are detectable.
 The data are synthetic, each task has a single unknown parameter, and the model family is known.
 The noise levels were calibrated with the baselines, and the prompts, the planning stage and the parser fix were developed on only eight dev episodes.
-Finally, the repeated substitution of the tool-call tag suggests numerical artifacts of 4-bit/fp16 inference on the T4; a different precision or model might change the format statistics.
+Finally, the repeated substitution of the tool-call tag depended on the context (it vanished without the plan) and may also reflect numerical artifacts of 4-bit/fp16 inference on the T4; a different precision or model might change the format statistics.

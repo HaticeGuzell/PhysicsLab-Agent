@@ -6,7 +6,7 @@ A harness validates and repairs every tool request, keeps a structured experimen
 On 30 held-out episodes over two systems and three noise levels, we compare an open-weight Qwen2.5-7B-Instruct agent (4-bit, one T4 GPU) with uniform, random and sequential Fisher-information designs that share the budget, noise draws, estimator and stopping rule.
 The agent reached a relative error of at most 5\,\% in 90\,\% of the episodes with 5.0 measurements on average, statistically indistinguishable from the Fisher design (93\,\%, 4.4 measurements) and better than uniform and random sampling.
 Its measurement times, however, followed generic grids rather than the information-optimal time.
-In 30\,\% of the turns the harness had to repair the format of the tool call, and the agent often misread its own state when it decided to stop.
+In 30\,\% of the turns the harness had to repair the format of the tool call, and in 8 of the 30 episodes the agent misread its own state when it decided to stop.
 Ablations show that the planning stage determines where the agent measures (without it, success drops to 63\,\%) and that the uncertainty feedback determines when it stops (without it, the agent uses 1.6 more measurements).
 \end{abstract}
 

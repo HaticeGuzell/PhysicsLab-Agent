@@ -1,7 +1,7 @@
 We built PhysicsLab-Agent, an LLM agent that runs a virtual physics experiment through an MCP tool server under a hard measurement budget.
 We compared it with classical experimental designs under identical conditions.
 On 30 held-out episodes, the open-weight 7B agent was as accurate as a sequential Fisher-information design (90\,\% vs.\ 93\,\% success, no significant paired difference) and more accurate than uniform and random sampling.
-It used slightly more measurements than Fisher, because its measurement times follow generic grids rather than the current estimate.
+It used slightly more measurements than Fisher (5.0 vs.\ 4.4; not significant overall, but clear at medium noise), because its measurement times follow generic grids rather than the current estimate.
 The ablations separate the roles of the components: the explicit planning stage decides where the agent measures (success drops from 90\,\% to 63\,\% without it), and the uncertainty feedback decides when it stops (1.6 more measurements without it).
 Its main weaknesses were reading its own state when deciding to stop and, for the model we used, emitting well-formed tool calls, which the harness had to repair in 30\,\% of the turns.
 Future work includes a harness that checks stopping claims against the memory, a tool that lets the agent query the sensitivity of the signal, more systems with several unknown parameters, and several models and sampling seeds.

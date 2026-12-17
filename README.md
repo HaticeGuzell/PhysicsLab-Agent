@@ -24,19 +24,23 @@ Episodes are synthetic and frozen in `data/`.
 ## Architecture
 
 ```
-            ┌──────────────── agent harness (physicslab/agent.py) ─────────────────┐
- task card →│ LLM planner (Qwen2.5-7B)  ──tool call──▶ parse → validate → execute  │
-            │      ▲                                                   │         │
-            │      └── observation + experiment memory (data, fit, budget) ◀─────┘
-            │          one-time reflection gate before an early stop              │
-            └──────────────────────────────────────┬───────────────────────────────┘
-                                                   │ MCP (stdio)
-                             ┌─────────────────────▼──────────────────────┐
-                             │ MCP server (physicslab/mcp_server.py)      │
-                             │  run_experiment(t)  fit_parameter()        │
-                             │  inspect_fit()      submit_result(reason)  │
-                             │  hidden ground truth lives only here       │
-                             └────────────────────────────────────────────┘
+task card
+    │
+    ▼
+┌─ agent harness (physicslab/agent.py) ────────────────────────────────────┐
+│ 1. PLAN  one LLM call without tools: time scales, informative times      │
+│ 2. LOOP  LLM (Qwen2.5-7B): short thought + exactly one tool call         │
+│            -> parse / repair -> validate -> execute                      │
+│            <- observation + experiment memory (data, fit, budget)        │
+│          context = system + task + plan + last 6 turns                   │
+│          one-time reflection gate before an early stop, max 24 turns     │
+└─────────────────────────────────────┬────────────────────────────────────┘
+                                      │ MCP (stdio)
+┌─────────────────────────────────────▼────────────────────────────────────┐
+│ MCP server (physicslab/mcp_server.py)                                    │
+│   run_experiment(t)   fit_parameter()   inspect_fit()   submit_result()  │
+│   hidden ground truth lives only here                                    │
+└──────────────────────────────────────────────────────────────────────────┘
 ```
 
 * **Planning stage:** before any tool is offered, one model call turns the task card into a short experimental plan: the characteristic time scales implied by the prior, which times are informative or useless, and where to measure first. The plan stays in the prompt for the whole episode (`--no-plan` switches it off for the ablation).
@@ -97,7 +101,7 @@ Runs are resumable: finished episodes are skipped.
 * Success (error ≤ 5 %).
 * 95 % CI coverage.
 * Measurements used.
-* Agent cost: LLM calls, tokens, tool calls, invalid requests and wall time.
+* Agent cost: LLM calls, tokens, tool calls, invalid requests, format repairs and wall time.
 
 Uncertainty is shown as 95 % bootstrap CIs over episodes. Paired Wilcoxon tests compare the agent with each baseline.
 
@@ -120,14 +124,14 @@ Qwen2.5-7B-Instruct, 4-bit, one T4 GPU, greedy decoding. Success means a relativ
 | Agent w/o uncertainty feedback | 87 [73, 97] | 1.84 | 6.7 |
 
 * **Accuracy:** the agent is statistically indistinguishable from the Fisher design (paired Wilcoxon p = 0.92) and better than uniform (p = 0.009) and random sampling (p < 0.001).
-* **Placement:** the agent never wastes a measurement at t = 0, but it follows generic time grids rather than the information-optimal time t = τ, so it uses about one more measurement than Fisher at medium noise.
+* **Placement:** the agent never wastes a measurement at t = 0, but it follows generic time grids rather than the information-optimal time t = τ, so at medium noise it needs more measurements than Fisher (RC 6.2 vs 3.4, oscillator 4.6 vs 3.2).
 * **Planning stage:** decides *where* to measure. Without it, every episode starts at the two ends of the time range and success drops to 63 %.
 * **Uncertainty feedback:** decides *when* to stop. Without it, the agent uses 1.6 more measurements.
 * **Harness:** about 30 % of the model's tool calls had a garbled opening tag; the format adapter recovered all of them.
 
 The full tables are in `results/test/summary.md` and the paper (`paper/`).
 
-Agent traces were produced on Colab. `results/dev/archive/` keeps a pilot run that exposed a parser bug, which was fixed before the test runs.
+Agent traces were produced on Colab. `results/dev/archive/` keeps the second pilot run, which exposed a parser bug that was fixed before the test runs. The trace of the first pilot (without the planning stage) was lost when a Colab runtime was reset; its observations are described in the paper.
 
 ## Repository layout
 
