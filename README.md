@@ -67,6 +67,7 @@ pip install -r requirements.txt
 python -m pytest -q                                      # 25 tests, incl. an MCP round-trip
 python -m physicslab.run_experiments baselines --split test
 python -m physicslab.evaluate --split test               # tables + figures in results/test/
+python -m physicslab.show_trace --episode test-rc-low-0  # replay one saved agent episode step by step
 ```
 
 ## Running the LLM agent
@@ -146,7 +147,7 @@ physicslab/
   llm.py            Qwen/HF, OpenAI-compatible and scripted backends + tool-call parser
   agent.py          planning stage, ReAct loop, experiment memory, context window, reflection gate
   baselines.py      uniform / random / Fisher policies
-  run_experiments.py, evaluate.py
+  run_experiments.py, evaluate.py, show_trace.py
 tests/              pytest suite
 notebooks/          Colab notebook
 data/               frozen episodes
